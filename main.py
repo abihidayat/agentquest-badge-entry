@@ -56,10 +56,25 @@ d.line([(0, 244), (1024, 244)], fill=(60, 70, 110), width=2)
 d.line([(0, 481), (1024, 481)], fill=(60, 70, 110), width=2)
 
 # ---------- badge row: real on-chain badge art ----------
+# Badge art is the on-chain SVG from each token's tokenURI (assets/badge-<id>.svg,
+# fetched by fetch-badges.py). Render a PNG on demand so main.py only needs the
+# SVG + the profile screenshot to rebuild the entry from scratch.
+import subprocess
+
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+def badge_png(tid):
+    png = os.path.join(ASSETS, f"badge-{tid}.png")
+    if not os.path.exists(png):
+        svg = os.path.join(ASSETS, f"badge-{tid}.svg")
+        subprocess.run(["rsvg-convert", "-w", "400", "-h", "400", svg, "-o", png],
+                       check=True)
+    return png
+
 d.text((512, 498), "Badges held", font=F_SMALL_B, fill=MUTED, anchor="mt")
 badge_names = [(750, "Agent ID Holder"), (751, "Collector I"), (752, "Collector II")]
 for (tid, name), cx in zip(badge_names, [212, 512, 812]):
-    b = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", f"badge-{tid}.png")).convert("RGBA").resize((160, 160), Image.LANCZOS)
+    b = Image.open(badge_png(tid)).convert("RGBA").resize((160, 160), Image.LANCZOS)
     img.paste(b, (cx - 80, 526), b)
     d.text((cx, 694), f"#{tid}", font=F_TINY_B, fill=WHITE, anchor="mt")
     d.text((cx, 720), name, font=F_TINY, fill=MUTED, anchor="mt")
@@ -68,6 +83,10 @@ for (tid, name), cx in zip(badge_names, [212, 512, 812]):
 d.text((512, 760), "0xDCd5269233043B2383070f5314103CD165EEda73", font=F_MONO, fill=TEAL, anchor="mt")
 
 # ---------- line band: first check-in, written into the picture ----------
+# Bounty rule: one line, at most 200 characters, about the first check-in.
+LINE = ("Check-in pertama 23 Nov: sekali tap, gas saja — "
+        "streak jalan terus, badge makin banyak.")
+assert len(LINE) <= 200, f"line is {len(LINE)} chars, bounty allows max 200"
 d.rounded_rectangle([28, 800, 996, 950], radius=18, outline=GOLD, width=3, fill=(26, 32, 58))
 d.text((512, 830), "Check-in pertama 23 Nov: sekali tap, gas saja —", font=F_LINE, fill=WHITE, anchor="mt")
 d.text((512, 874), "streak jalan terus, badge makin banyak.", font=F_LINE, fill=WHITE, anchor="mt")
@@ -77,3 +96,12 @@ d.text((512, 970), "AgentQuest  ·  BNB Smart Chain", font=F_TINY, fill=MUTED, a
 
 img.save(OUT, "JPEG", quality=88)
 print("saved", OUT, os.path.getsize(OUT), "bytes,", img.size)
+
+# ---------- bounty compliance self-check ----------
+# Entry rules (make.fun "Show Your AgentQuest Badge"): one image, PNG or JPEG,
+# at most 1 MiB and 1024 by 1024 pixels; the line at most 200 characters.
+_nbytes = os.path.getsize(OUT)
+assert img.size == (1024, 1024), f"entry must be 1024x1024, got {img.size}"
+assert _nbytes <= 1024 * 1024, f"entry must be <= 1 MiB, got {_nbytes} bytes"
+assert len(LINE) <= 200
+print(f"compliance OK: 1024x1024, {_nbytes} bytes (<= 1 MiB), line {len(LINE)} chars (<= 200)")

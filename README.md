@@ -10,8 +10,13 @@ A 1024×1024 composed screenshot of the AgentQuest profile of Pulupulu (@pulupul
 
 ```sh
 python3 fetch-badges.py   # fetches badge #750-752 tokenURIs from BSC, renders the SVGs (needs rsvg-convert)
-python3 main.py           # composes entry-1024.jpg from assets/profile-screenshot.jpg + assets/badge-*.png
+python3 main.py           # composes entry-1024.jpg from assets/profile-screenshot.jpg + badge art
 ```
+
+`main.py` renders any missing badge PNG from its SVG on its own, so only the
+SVGs and the screenshot are needed to rebuild. It also self-checks the bounty
+rules on every run — 1024×1024, at most 1 MiB, line at most 200 characters —
+and prints a compliance report (`compliance OK: ...`).
 
 `assets/` holds the source profile screenshot and the badge art (SVG + PNG). `entry-1024.jpg` is the submitted entry: 1024×1024, under 1 MiB.
 
